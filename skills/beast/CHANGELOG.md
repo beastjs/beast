@@ -5,6 +5,13 @@ repository's [changelog policy](../../docs/changelogs.md).
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-04
+
+### Changed
+
+- Update both skills for Beast and Octane `0.29.0`, matching companion
+  packages, and independent hydration guidance.
+
 ## [0.25.0] - 2026-11-25
 
 ### Changed

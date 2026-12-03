@@ -63,7 +63,7 @@ points, while a machine-readable inventory guards every tracked public export.
 This ledger is the completion contract for Beast's Core API conformance work.
 It follows Octane's official [Core APIs] index, the hydration strategies taught
 on that page, and the public rendering functions from `octane/server` and
-`octane/static` in the pinned `octane@0.25.0` types. Compiler-emitted runtime
+`octane/static` in the pinned `octane@0.29.0` types. Compiler-emitted runtime
 helpers, metaframework RPC internals, compatibility aliases, type-only exports,
 and the `octane/signals` API are outside this stable Core API scope.
 
@@ -141,7 +141,7 @@ Direct context providers compile for client/server; project validation maps lega
 
 ## Octane 0.4.3 regression coverage
 
-Compiler tests cover TypeScript enums and value namespaces in `module` blocks, lowered to JavaScript for client and server and rendered through SSR. They also map TypeScript-lowering errors such as `import x = require(…)` to the authored BTSX location without the generated TSRX suffix, and check Octane's `/* @__PURE__ */` marks on `memo` and `createPortal`. Adapter tests cover Vite forwarding of `domBindingFixedProps` to a `module`-exported `"use dom bindings"` view. Independent `Hydrate` activation strategies, keyed `@for` liveness for module and host-global reads, and empty text-hole hydration remain upstream coverage.
+Compiler tests cover TypeScript enums and value namespaces in `module` blocks, lowered to JavaScript for client and server and rendered through SSR. They also map TypeScript-lowering errors such as `import x = require(…)` to the authored BTSX location without the generated TSRX suffix, and check Octane's `/* @__PURE__ */` marks on `memo` and `createPortal`. Adapter tests cover Vite forwarding of `domBindingFixedProps` to a `module`-exported `"use dom bindings"` view. The full independent `Hydrate` strategy matrix, keyed `@for` liveness for module and host-global reads, and empty text-hole hydration remain upstream coverage.
 
 ## Octane 0.6.0 regression coverage
 
@@ -266,3 +266,14 @@ document.
 
 See the [0.25 migration guide](octane-0.25.md) for the toolchain versions
 and data client setup.
+
+## Octane 0.29.0 regression coverage
+
+The Vite build suite checks independent widget manifests and SSR activation
+for both JavaScript and typed compiler output. It verifies that a BTSX widget
+bubbles `octane:hydrated` once, after its mount effect and before the first
+captured click replays. The Rspack and Rsbuild suites verify the independent
+widget manifest and server-rendered boundary.
+
+See the [0.29 migration guide](octane-0.29.md) for the matching toolchain and
+independent hydration setup.

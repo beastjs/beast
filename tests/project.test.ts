@@ -5,6 +5,8 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { build as viteBuild } from "vite";
 import { Window } from "happy-dom";
+import type { IndependentHydrateBuildRecord } from "octane/hydration";
+import type { RenderOptions } from "octane/server";
 import { BeastCompileError, buildBeastProject, watchBeastProject } from "../src/index.js";
 import { beastOctane } from "../src/vite.js";
 
@@ -430,6 +432,94 @@ describe("project building", () => {
     } finally {
       delete state.__beastRoot;
       delete state.__beastHydrated;
+      restoreDom();
+    }
+  }, 30_000);
+
+  test.each(["js", "ts"] as const)("Vite emits and activates an independent BTSX widget (output=%s)", async (output) => {
+    const root = await temporaryProject();
+    await symlink(resolve("node_modules"), resolve(root, "node_modules"), "dir");
+    await mkdir(resolve(root, "src"), { recursive: true });
+    await Bun.write(resolve(root, "src/App.btsx"), [
+      'import { Hydrate, useEffect, useState } from "octane";',
+      'import { interaction } from "octane/hydration";',
+      "component Counter",
+      "  setup",
+      "    const [count, setCount] = useState(0);",
+      '    useEffect(() => { (globalThis as any).__beastWidgetEvents.push("mount"); }, []);',
+      '  button(type="button" onClick={() => { (globalThis as any).__beastWidgetEvents.push("click"); setCount(count + 1); }}) Count #{count}',
+      'Hydrate(when={interaction({ events: "click" })} independent)',
+      "  Counter",
+    ].join("\n"));
+    await Bun.write(resolve(root, "src/server.ts"), [
+      'import { renderToString, type RenderOptions } from "octane/server";',
+      'import App from "./App.btsx";',
+      "export function render(options: RenderOptions) { return renderToString(App, {}, options).html; }",
+    ].join("\n"));
+    await Bun.write(resolve(root, "src/bootstrap.ts"), [
+      'import { bootstrapIndependentHydration } from "octane/hydration";',
+      'export const boot = (root: HTMLElement, buildId: string) => bootstrapIndependentHydration(root, {',
+      '  buildId, loadModule: (id) => import(/* @vite-ignore */ new URL(id, import.meta.url).href), loadStyles() {},',
+      '});',
+    ].join("\n"));
+
+    const plugins = () => [beastOctane({ octane: { output } })];
+    const serverDir = resolve(root, "dist/server");
+    const clientDir = resolve(root, "dist/client");
+    await viteBuild({
+      root, logLevel: "silent", plugins: plugins(),
+      build: { ssr: "src/server.ts", outDir: serverDir },
+    });
+    await viteBuild({
+      root, logLevel: "silent", plugins: plugins(),
+      build: {
+        outDir: clientDir,
+        rollupOptions: {
+          input: { app: resolve(root, "src/App.btsx"), bootstrap: resolve(root, "src/bootstrap.ts") },
+          preserveEntrySignatures: "strict",
+          output: { entryFileNames: "[name].mjs", chunkFileNames: "chunks/[name]-[hash].mjs" },
+        },
+      },
+    });
+
+    const { buildId, widgets } = await Bun.file(resolve(clientDir, "octane-independent-hydration.json")).json() as {
+      buildId: string;
+      widgets: Record<string, IndependentHydrateBuildRecord>;
+    };
+    expect(Object.keys(widgets)).toHaveLength(1);
+    const { render } = await import(pathToFileURL(resolve(serverDir, "server.mjs")).href) as {
+      render(options: RenderOptions): string;
+    };
+    const html = render({ independentHydration: { buildId, resolve: (id) => widgets[id] } });
+    const browser = new Window({ url: "https://beast.test/" });
+    const restoreDom = installDomGlobals(browser);
+    const events: string[] = [];
+    const state = globalThis as Record<string, unknown>;
+    let dispose: (() => void) | undefined;
+    try {
+      state.__beastWidgetEvents = events;
+      const container = browser.document.createElement("main");
+      container.innerHTML = html;
+      browser.document.body.append(container);
+      const wrapper = container.querySelector("[data-octane-hydrate-independent]");
+      const button = wrapper?.querySelector("button");
+      if (!button) throw new Error("Expected a server-rendered independent counter.");
+      container.addEventListener("octane:hydrated", (event) => {
+        expect(event.target).toBe(wrapper);
+        events.push("hydrated");
+      });
+
+      const { boot } = await import(pathToFileURL(resolve(clientDir, "bootstrap.mjs")).href);
+      dispose = boot(container, buildId);
+      button.click();
+      await waitFor(() => button.textContent === "Count 1", "Expected independent hydration to replay the first click.");
+      expect(events).toEqual(["mount", "hydrated", "click"]);
+      button.click();
+      await waitFor(() => button.textContent === "Count 2", "Expected the hydrated widget to handle the next click.");
+      expect(events).toEqual(["mount", "hydrated", "click", "click"]);
+    } finally {
+      dispose?.();
+      delete state.__beastWidgetEvents;
       restoreDom();
     }
   }, 30_000);

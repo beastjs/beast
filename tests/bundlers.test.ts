@@ -5,6 +5,8 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createRsbuild } from "@rsbuild/core";
 import { rspack, type Configuration, type Stats } from "@rspack/core";
+import type { IndependentHydrateBuildRecord } from "octane/hydration";
+import type { RenderOptions } from "octane/server";
 import { build as viteBuild } from "vite";
 import { beastOctane as beastOctaneRsbuild } from "../src/rsbuild.js";
 import {
@@ -45,7 +47,7 @@ async function writeMixedApplication(root: string): Promise<void> {
       "main",
       "  h1 Bundler lifecycle",
       "  Native",
-      "  Hydrate(when={interaction({ events: \"click\" })})",
+      "  Hydrate(when={interaction({ events: \"click\" })} independent)",
       "    DeferredCounter",
     ].join("\n"),
   );
@@ -64,10 +66,10 @@ async function writeMixedApplication(root: string): Promise<void> {
   await Bun.write(
     resolve(root, "src", "entry-server.ts"),
     [
-      'import { renderToString } from "octane/server";',
+      'import { renderToString, type RenderOptions } from "octane/server";',
       'import App from "./App.btsx";',
-      "export function render() {",
-      "  return renderToString(App).html;",
+      "export function render(options: RenderOptions) {",
+      "  return renderToString(App, {}, options).html;",
       "}",
     ].join("\n"),
   );
@@ -224,6 +226,11 @@ describe("Octane bundler integrations", () => {
     const files = await readdir(outDir, { recursive: true });
     expect(files.filter((file) => file.endsWith(".js"))).toHaveLength(2);
     expect(files.some((file) => file.startsWith("chunks/") && file.endsWith(".js"))).toBe(true);
+    const { buildId, widgets } = await Bun.file(resolve(outDir, "octane-independent-hydration.json")).json() as {
+      buildId: string;
+      widgets: Record<string, IndependentHydrateBuildRecord>;
+    };
+    expect(Object.keys(widgets)).toHaveLength(1);
     const entry = await readFile(resolve(outDir, "main.js"), "utf8");
     expect(entry).toContain("Native TSRX");
     expect(entry).toContain("Bundler lifecycle");
@@ -259,10 +266,11 @@ describe("Octane bundler integrations", () => {
     });
     const server = (await import(
       `${pathToFileURL(resolve(serverOutDir, "server.cjs")).href}?test=${Date.now()}`
-    )) as { default: { render(): string } };
-    const html = server.default.render();
+    )) as { default: { render(options: RenderOptions): string } };
+    const html = server.default.render({ independentHydration: { buildId, resolve: (id) => widgets[id] } });
     expect(html).toContain("Native TSRX");
     expect(html).toContain('data-octane-hydrate-when="interaction"');
+    expect(html).toContain("data-octane-hydrate-independent");
   }, 30_000);
 
   test("Rspack resolves aliased BTSX, TSRX, and TypeScript imports", async () => {
@@ -397,6 +405,7 @@ describe("Octane bundler integrations", () => {
       expect(response.status).toBe(200);
       expect(html).toContain("Bundler lifecycle");
       expect(html).toContain("Native TSRX");
+      expect(html).toContain("data-octane-hydrate-independent");
     } finally {
       await result.close();
     }

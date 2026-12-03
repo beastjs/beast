@@ -150,15 +150,23 @@ function setBuildInfo(
   module: unknown,
   id: string,
   root: string,
-  result: { kind: string; code: string; universalRuntime?: unknown; clientReference?: unknown },
+  result: {
+    kind: string;
+    code: string;
+    independentWidgets?: readonly unknown[];
+    universalRuntime?: unknown;
+    clientReference?: unknown;
+  },
 ): void {
   if (typeof module !== "object" || module === null) return;
   const target = module as { buildInfo?: Record<string, unknown> };
   target.buildInfo ??= {};
   target.buildInfo.octane = {
     canonicalId: canonicalId(id, root),
+    resourceQuery: id.slice(cleanId(id).length),
     transformKind: result.kind,
     serverRpc: result.code.includes("_$__serverRpc(") || result.code.includes("export const _$_server_$_"),
+    ...(result.independentWidgets?.length ? { independentWidgets: result.independentWidgets } : {}),
     ...(result.universalRuntime === undefined ? {} : { universalRuntime: result.universalRuntime }),
     ...(result.clientReference === undefined ? {} : { clientReference: result.clientReference }),
   };

@@ -110,6 +110,9 @@ export function beast(options: BeastViteOptions = {}): Plugin {
       if (result === null) {
         throw new Error(`Octane declined to compile generated TSRX for ${projectName}.`);
       }
+      const meta = Array.isArray(result.independentWidgets) && result.independentWidgets.length > 0
+        ? { "octane:independent-widgets": result.independentWidgets }
+        : null;
       if (result.lang === "ts") {
         const oxc = this.environment?.config.oxc ?? config.oxc ?? {};
         if (oxc === false) {
@@ -125,10 +128,10 @@ export function beast(options: BeastViteOptions = {}): Plugin {
             typed.map as Parameters<typeof transformWithOxc>[3],
             config,
           );
-          return { code: emitted.code, map: composeSourceMaps(emitted.map, tsrx.map) as never };
+          return { code: emitted.code, map: composeSourceMaps(emitted.map, tsrx.map) as never, meta };
         });
       }
-      return { code: result.code, map: composeSourceMaps(result.map, tsrx.map) as never };
+      return { code: result.code, map: composeSourceMaps(result.map, tsrx.map) as never, meta };
     },
     handleHotUpdate(context) {
       if (context.file.endsWith(".btsx")) octaneCompiler?.invalidate(context.file);

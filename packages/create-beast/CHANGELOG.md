@@ -5,6 +5,13 @@ recorded here. See the repository's [changelog policy](../../docs/changelogs.md)
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-04
+
+### Changed
+
+- Pin starters to Beast and Octane `0.29.0`, TSRX TypeScript plugin `0.7.22`,
+  and matching Rspack, Rsbuild, Base UI, Radix, and shadcn packages.
+
 ## [0.25.0] - 2026-11-25
 
 ### Changed

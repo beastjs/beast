@@ -9,6 +9,18 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-04
+
+### Changed
+
+- Align with Octane `0.29.0`, Rspack plugin `0.3.4`, and Rsbuild plugin
+  `0.2.12`. See the [0.29 migration guide](docs/octane-0.29.md).
+
+### Fixed
+
+- Include independent BTSX `Hydrate` widgets in Octane's client manifest for
+  Vite, Rspack, and Rsbuild so they can activate without a parent root.
+
 ## [0.25.0] - 2026-11-25
 
 ### Changed
