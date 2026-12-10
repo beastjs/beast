@@ -176,6 +176,48 @@ describe("Octane bundler integrations", () => {
     expect(scripts).toContain("Open store");
   }, 30_000);
 
+  test.each(["vite", "rspack"] as const)("%s bundles a native TSRX worker called from BTSX", async (bundler) => {
+    const root = await temporaryProject(`beast-${bundler}-module-worker-`);
+    const outDir = resolve(root, "dist");
+    await Bun.write(resolve(root, "src/Jobs.tsrx"), [
+      "module worker {",
+      '  export function label(value: string) { return "worker-label:" + value; }',
+      "}",
+    ].join("\n"));
+    await Bun.write(resolve(root, "src/App.btsx"), [
+      'import { label } from "./Jobs.tsrx?octane-worker";',
+      'button(onClick={async () => console.log(await label("job"))}) Run job',
+    ].join("\n"));
+    await Bun.write(resolve(root, "src/main.ts"), [
+      'import { createRoot } from "octane";',
+      'import App from "./App.btsx";',
+      "createRoot(document.body).render(App);",
+    ].join("\n"));
+
+    if (bundler === "vite") {
+      await viteBuild({
+        root,
+        configFile: false,
+        logLevel: "silent",
+        plugins: [beastOctaneVite()],
+        build: { rolldownOptions: { input: resolve(root, "src/main.ts") } },
+      });
+    } else {
+      await runRspack({
+        context: root,
+        mode: "production",
+        target: "web",
+        entry: "./src/main.ts",
+        output: { path: outDir },
+        plugins: [beastOctaneRspack()],
+      });
+    }
+
+    const worker = await readFile(resolve(outDir, "_octane/worker.js"), "utf8");
+    expect(worker).toContain("worker-label:");
+    expect(await readScripts(outDir)).toContain("Run job");
+  }, 30_000);
+
   test("Rspack resolves Beast and explicit ESM/CommonJS module extensions", () => {
     const compiler = {
       options: {

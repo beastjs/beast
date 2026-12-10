@@ -157,6 +157,25 @@ describe("project building", () => {
     expect(result.generated).toHaveLength(1);
   });
 
+  test("maps Strong's static list ID diagnostic to the original BTSX row", async () => {
+    const root = await temporaryProject();
+    const filename = resolve(root, "Items.btsx");
+    const source = [
+      'module "use strong";',
+      "props { items }: { items: string[] }",
+      "each item in items key item",
+      "  p#item #{item}",
+    ].join("\n");
+    await Bun.write(filename, source);
+
+    await expect(buildBeastProject({ root })).rejects.toThrow(
+      /Items\.btsx:4:3 - BEAST9001_OCTANE: \[OCTANE_STRONG_FOR_STATIC_ID\]/u,
+    );
+
+    await Bun.write(filename, source.replace("p#item", 'p(id={`item-${item}`})'));
+    expect((await buildBeastProject({ root })).generated).toHaveLength(1);
+  });
+
   test("builds a mirrored TSRX source tree and validates native TSRX", async () => {
     const root = await temporaryProject();
     await mkdir(resolve(root, "components"), { recursive: true });

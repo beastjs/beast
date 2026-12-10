@@ -12,11 +12,11 @@ The current Octane binding deliberately exposes throwing stubs for React Router 
 
 ## Version gate
 
-The Octane 0.29.0 target set is:
+The Octane 0.33.0 target set is:
 
-- `beast-tsrx@0.29.0`;
-- `octane@0.29.0`;
-- `@octanejs/remix-router@0.1.78`, which peers on Octane `^0.29.0`.
+- `beast-tsrx@0.33.0`;
+- `octane@0.33.0`;
+- `@octanejs/remix-router@0.1.82`, which peers on Octane `^0.33.0`.
 
 Resolve the installed Beast, Octane, and binding peer versions together. Do not install the latest router binding with an older Beast peer by suppressing package-manager checks. Also review source-version changes: React Router 8 consolidates browser APIs into `react-router`, makes middleware unconditional, and removes older future flags.
 

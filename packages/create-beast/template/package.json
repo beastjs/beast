@@ -12,11 +12,11 @@
   },
   "dependencies": {
     "beast-tsrx": "__BEAST_PACKAGE_SPEC__",
-    "octane": "0.29.0"
+    "octane": "0.33.0"
   },
   "devDependencies": {
     "@tsrx/oxc": "0.24.0",
-    "@tsrx/typescript-plugin": "0.7.22",
+    "@tsrx/typescript-plugin": "0.7.28",
     "@types/node": "^26.2.0",
     "typescript": "^5.9.3",
     "vite": "^8.0.16"

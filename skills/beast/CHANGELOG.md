@@ -5,6 +5,13 @@ repository's [changelog policy](../../docs/changelogs.md).
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-11
+
+### Changed
+
+- Update both skills for Beast and Octane `0.33.0` and document the
+  compatible compiler, bundler, UI, router, and language-server versions.
+
 ## [0.29.0] - 2026-12-04
 
 ### Changed

@@ -5,6 +5,12 @@ repository's [changelog policy](../../docs/changelogs.md).
 
 ## [Unreleased]
 
+## [0.2.9] - 2026-12-11
+
+### Changed
+
+- Use Octane `0.33.0` virtual code and Beast `^0.33.0`.
+
 ## [0.2.8] - 2026-12-04
 
 ### Changed

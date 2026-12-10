@@ -5,9 +5,9 @@
 > Agent skill for authoring, diagnosing, and shipping Beast BTSX → TSRX → Octane apps across supported build tools.
 
 [![skills.sh](https://img.shields.io/badge/skills.sh-Beast-111827?style=flat-square)](https://skills.sh/phtn/beast-skill/beast)
-[![Version](https://img.shields.io/badge/version-0.29.0-6f42c1?style=flat-square)](package.json)
+[![Version](https://img.shields.io/badge/version-0.33.0-6f42c1?style=flat-square)](package.json)
 [![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A522.22.2-339933?style=flat-square&logo=nodedotjs&logoColor=white)](package.json)
-[![Octane](https://img.shields.io/badge/Octane-0.29.0-111827?style=flat-square)](https://octanejs.dev/)
+[![Octane](https://img.shields.io/badge/Octane-0.33.0-111827?style=flat-square)](https://octanejs.dev/)
 [![License: ISC](https://img.shields.io/badge/license-ISC-0f766e?style=flat-square)](LICENSE)
 
 **Scaffold in seconds. Author with indentation. Compile to native TSRX. Let Octane own rendering.**
@@ -68,22 +68,21 @@ Use $beast to scaffold a Beast project without git, then add a keyed list with e
 
 ## Compatibility
 
-See the [Octane 0.29 migration guide](references/octane-0.29.md) for the current upgrade.
+See the [Octane 0.33 migration guide](references/octane-0.33.md) for the current upgrade.
 
-The current toolchain target is `beast-tsrx@0.29.0`, `create-beast@0.29.0`, and
-`octane@0.29.0`. Keep compiler and runtime versions together, rebuild client
+The current toolchain target is `beast-tsrx@0.33.0`, `create-beast@0.33.0`, and
+`octane@0.33.0`. Keep compiler and runtime versions together, rebuild client
 and server output when upgrading, and use companion bindings whose peers
-accept Octane `^0.29.0`.
+accept Octane `^0.33.0`.
 
 | Package | Target version |
 | --- | --- |
-| Beast compiler, project creator, and Octane | `0.29.0` |
+| Beast compiler, project creator, and Octane | `0.33.0` |
 | Node compiler parser (`@tsrx/oxc`) | `0.24.0` |
-| TSRX TypeScript plugin | `0.7.22` |
-| Octane Rspack / Rsbuild plugins | `0.3.4` / `0.2.12` |
-| Octane Base UI / Radix bindings | `0.1.83` / `0.1.83` |
-| Octane shadcn binding | `0.0.73` |
-| Optional Beast Devtools | `0.1.23` |
+| TSRX TypeScript plugin | `0.7.28` |
+| Octane Rspack / Rsbuild plugins | `0.5.0` / `0.3.1` |
+| Octane Base UI / Radix bindings | `0.2.3` / `0.1.87` |
+| Octane shadcn binding | `0.0.77` |
 
 Node compiler projects must explicitly install `@tsrx/oxc@0.24.0`; generated
 starters include it. Existing projects can install the parser with:

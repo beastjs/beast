@@ -9,6 +9,16 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-11
+
+### Changed
+
+- Align with Octane `0.33.0`, Rspack plugin `0.5.0`, and Rsbuild plugin
+  `0.3.1`. The Node parser peer remains `@tsrx/oxc@0.24.0`.
+- Verify that Vite and Rspack can bundle a native TSRX worker called from
+  BTSX and that Strong's static list ID diagnostic points to the authored
+  BTSX row. See the [0.33 migration guide](docs/octane-0.33.md).
+
 ## [0.29.0] - 2026-12-04
 
 ### Changed

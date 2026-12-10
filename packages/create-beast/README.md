@@ -84,6 +84,9 @@ bun create beast@latest my-app --devtools --page-builder --beast-ui --icons --ye
 | `--beast-ui` | Install `@beastjs/cli`, enable Tailwind v4, and run `beast-ui init --package-manager bun` after installation. |
 | `--icons` | Install `@beastjs/cli` and run `beast-ui icons init --framework beast` after installation. Works independently of Beast UI. |
 
+New scaffolds use the npm `latest` tag for selected add-ons. The generated
+lockfile records the versions resolved at install time.
+
 Both development widgets are configured for Vite, Rspack, and Rsbuild. Page
 Builder can inspect the starter, but creating routes requires an existing
 TanStack router and an app shell with an Outlet.
@@ -119,7 +122,7 @@ Every bundler resolves `@/*` imports from `src`, matching the generated
 `tsconfig.json` paths, so `.btsx`, `.tsrx`, and TypeScript modules can use
 `import Card from "@/components/Card.btsx"` in Vite, Rspack, and Rsbuild projects.
 
-Both templates pin `beast-tsrx@0.29.0` and `octane@0.29.0` and include TSRX-aware type checking,
+Both templates pin `beast-tsrx@0.33.0` and `octane@0.33.0` and include TSRX-aware type checking,
 a production-build check, a project-owned `CHANGELOG.md`, and a deliberately small
 `App.btsx`: one headline, a stateful counter, and a loop over resource links, so
 the first edit replaces it rather than untangles it. Both variants share the same
@@ -132,11 +135,9 @@ Octane signals need no build option. Import `octane/signals` in a `.btsx` or
 Package changes are tracked in [CHANGELOG.md](CHANGELOG.md).
 
 Node compiler builds require `@tsrx/oxc@0.24.0`, included explicitly in the
-starter. The TSRX type-checking plugin is pinned to `0.7.22` and uses
+starter. The TSRX type-checking plugin is pinned to `0.7.28` and uses
 `octane/compiler/volar` to check native `.tsrx` files. The Beast language server
 provides type diagnostics in `.btsx` files.
 
-The optional `--devtools` add-on pins `@beastjs/devtools@0.1.23`, whose Beast
-and Octane peers target `^0.13.8`. Page Builder `0.3.0` depends on Beast and
-Octane `0.13.8`. The default scaffold uses the aligned toolchain. See the
-[0.29 migration guide](../../docs/octane-0.29.md).
+Devtools and Page Builder releases currently target earlier Beast and Octane
+versions. See the [0.33 migration guide](../../docs/octane-0.33.md).

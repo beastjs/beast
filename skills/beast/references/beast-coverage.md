@@ -63,7 +63,7 @@ points, while a machine-readable inventory guards every tracked public export.
 This ledger is the completion contract for Beast's Core API conformance work.
 It follows Octane's official [Core APIs] index, the hydration strategies taught
 on that page, and the public rendering functions from `octane/server` and
-`octane/static` in the pinned `octane@0.29.0` types. Compiler-emitted runtime
+`octane/static` in the pinned `octane@0.33.0` types. Compiler-emitted runtime
 helpers, metaframework RPC internals, compatibility aliases, type-only exports,
 and the `octane/signals` API are outside this stable Core API scope.
 
@@ -277,3 +277,13 @@ widget manifest and server-rendered boundary.
 
 See the [0.29 migration guide](octane-0.29.md) for the matching toolchain and
 independent hydration setup.
+
+## Octane 0.33.0 regression coverage
+
+The bundler tests verify that Vite and Rspack emit `/_octane/worker.js` for a
+BTSX component that imports a native TSRX worker. The project build test
+checks that Strong's `OCTANE_STRONG_FOR_STATIC_ID` diagnostic points to the
+authored BTSX row and that deriving the ID from the key restores the build.
+
+See the [0.33 migration guide](octane-0.33.md) for the toolchain versions and
+worker setup.
