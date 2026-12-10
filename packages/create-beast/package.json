@@ -16,7 +16,7 @@
   },
   "files": [
     "dist",
-    "template",
+    "src/template",
     "template-tailwind",
     "CHANGELOG.md",
     "README.md",

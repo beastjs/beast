@@ -86,7 +86,7 @@ describe("create-beast", () => {
     expect(viteConfig).toContain("plugins: [beastOctane()]");
     expect(viteConfig).toContain(SOURCE_ALIAS);
     expect(viteConfig).toBe(
-      await readFile(resolve(import.meta.dir, "../template/vite.config.ts"), "utf8"),
+      await readFile(resolve(import.meta.dir, "../src/template/vite.config.ts"), "utf8"),
     );
     expect(await readTsconfig(result.directory)).toEqual({
       types: ["vite/client", "node"],

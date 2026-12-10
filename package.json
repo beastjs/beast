@@ -46,9 +46,10 @@
     "demo:prepare": "node scripts/create-beast-demo.mjs --prepare",
     "prepack": "bun run build",
     "pack:check": "npm pack --dry-run && npm pack --dry-run --workspace create-beast && npm pack --dry-run --workspace beast-language-server",
-    "publish:builder": "npm publish --workspace create-beast",
-    "publish:beast": "npm publish",
-    "publish:lsp": "npm pack --dry-run --workspace beast-language-server"
+    "pack:lsp": "npm pack --dry-run --workspace beast-language-server",
+    "publish:beast": "npm publish --access public",
+    "publish:builder": "npm publish --workspace create-beast --access public",
+    "publish:lsp": "npm publish --workspace beast-language-server --access public"
   },
   "keywords": [
     "btsx",

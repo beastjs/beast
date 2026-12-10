@@ -10,7 +10,7 @@ const DEFAULT_DIRECTORY = "beast-app";
 const DEFAULT_COMPILER_SPEC = "0.33.0";
 const DEFAULT_BUNDLER: Bundler = "vite";
 const DEFAULT_UI: UiLibrary = "base-ui";
-const TEMPLATE_DIRECTORY = resolve(dirname(fileURLToPath(import.meta.url)), "../template");
+const TEMPLATE_DIRECTORY = resolve(dirname(fileURLToPath(import.meta.url)), "../src/template");
 const TEMPLATE_TAILWIND_DIRECTORY = resolve(
   dirname(fileURLToPath(import.meta.url)),
   "../template-tailwind",
