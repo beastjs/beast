@@ -1272,8 +1272,9 @@ editors.
 | Octane Rspack/Rsbuild plugins | `0.5.0` / `0.3.1`  | Bundler integration compatible with Octane `0.33.0`             |
 | Rspack / Rsbuild              | `^2.0.0`           | Low-level and application-level production builds               |
 
-`beast-tsrx`, `create-beast`, and the skills mirror the supported Octane release
-number `0.33.0`. Starters pin both compiler and runtime to this version.
+`beast-tsrx` and the skills mirror the supported Octane release number
+`0.33.0`. The project builder may advance its patch version independently.
+Starters pin both compiler and runtime to the supported Octane version.
 Rebuild server and client output together when upgrading. Upgrade UI and router
 bindings to releases that accept Octane `^0.33.0`. Start with the
 [0.33 migration guide](docs/octane-0.33.md), then see the
@@ -1416,8 +1417,9 @@ git-ignored development repositories do not contribute a different toolchain.
 The [automated release workflow](.github/workflows/release.yml) creates GitHub
 releases from `main` after all checks, including CodeQL, pass. It attaches the
 checked `beast-tsrx` and `create-beast` npm tarballs for manual publishing and
-both tracked skills as `beast-skills-<version>.tgz`. Versions remain aligned
-with Octane; retries attach only missing assets. See
+both tracked skills as `beast-skills-<version>.tgz` for a coordinated release.
+Builder-only patches use the `create-beast@<version>` tag with the builder
+tarball. Retries attach only missing assets. See
 [release and publishing instructions](docs/changelogs.md#automated-releases).
 
 When changing the language or generator:

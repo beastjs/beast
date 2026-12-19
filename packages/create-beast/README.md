@@ -110,6 +110,10 @@ initializer. The final output and generated README contain the commands to
 finish setup. A failed install or initializer preserves the project and prints
 the unfinished commands along with the failure details.
 
+The builder checks that Node can load TypeScript after installation and after
+optional UI/icon setup. If it fails to load, the builder retries the locked
+installation once with a fresh Bun cache, then reports any remaining error.
+
 Use `--no-git`, `--force`, or `--tailwind` when needed. `--force` writes known
 template files into a non-empty directory while preserving unrelated files;
 the add-on initializers retain their own conflict checks.

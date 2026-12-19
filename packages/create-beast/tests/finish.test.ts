@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { runCli, type ProjectAction } from "../src/index.js";
 
 const directories: string[] = [];
+const TYPESCRIPT_CHECK = "node -e require('./node_modules/typescript')";
 const output = spyOn(console, "log").mockImplementation(() => {});
 const errors = spyOn(console, "error").mockImplementation(() => {});
 afterAll(() => {
@@ -48,8 +49,8 @@ for (const action of ["open", "run"] as const satisfies readonly ProjectAction[]
       },
       selectNextStep: async () => {
         expect(commands.map(({ command, args }) => [command, ...args].join(" "))).toEqual([
-          "bun install", "bun run beast-ui init --package-manager bun",
-          "bun run beast-ui icons init --framework beast",
+          "bun install", TYPESCRIPT_CHECK, "bun run beast-ui init --package-manager bun",
+          "bun run beast-ui icons init --framework beast", TYPESCRIPT_CHECK,
         ]);
         return action;
       },
@@ -60,7 +61,7 @@ for (const action of ["open", "run"] as const satisfies readonly ProjectAction[]
     expect(launched.stdio).toBe("inherit");
     expect(launched.command).toBe(process.platform === "win32"
       ? process.env.ComSpec || "cmd.exe" : process.env.SHELL || "/bin/sh");
-    const foregroundCommands = commands.slice(3);
+    const foregroundCommands = commands.slice(5);
     if (action === "run") {
       expect(foregroundCommands[0]).toEqual({
         command: "bun", args: ["run", "dev"], cwd: directory, stdio: "inherit",
@@ -78,7 +79,7 @@ test("cancelling the final selection keeps the completed project and prints next
   let launches = 0;
   const status = await runCli([directory, "--no-git"], {
     runCommand: async (command) => {
-      if (command !== "bun") launches += 1;
+      if (command !== "bun" && command !== "node") launches += 1;
       return { code: 0, output: "" };
     },
     selectNextStep: async () => undefined,
@@ -93,18 +94,16 @@ test("cancelling the final selection keeps the completed project and prints next
 for (const flags of [["--yes"], ["--no-install"]]) {
   test(`${flags[0]} skips the final selection and shell launch`, async () => {
     const directory = await target();
-    let commands = 0;
+    const commands: string[] = [];
     const status = await runCli([directory, "--no-git", ...flags], {
       runCommand: async (command, args) => {
-        expect(command).toBe("bun");
-        expect(args).toEqual(["install"]);
-        commands += 1;
+        commands.push([command, ...args].join(" "));
         return { code: 0, output: "" };
       },
       selectNextStep: async () => { throw new Error("Should not offer a final selection"); },
     });
     expect(status).toBe(0);
-    expect(commands).toBe(flags.includes("--no-install") ? 0 : 1);
+    expect(commands).toEqual(flags.includes("--no-install") ? [] : ["bun install", TYPESCRIPT_CHECK]);
     expect(output.mock.calls.flat().join("\n")).toContain("bun run dev");
   });
 }
@@ -127,7 +126,7 @@ test("an unavailable project shell preserves the project and restores signal han
   const directory = await target();
   const interruptListeners = process.listenerCount("SIGINT");
   const status = await runCli([directory, "--no-git"], {
-    runCommand: async (command) => command === "bun"
+    runCommand: async (command) => command === "bun" || command === "node"
       ? { code: 0, output: "" } : { code: null, output: "shell not found" },
     selectNextStep: async () => "open",
   });
@@ -148,7 +147,7 @@ test("interrupting the development server opens the project shell instead of clo
         process.emit("SIGINT");
         return { code: null, output: "" };
       }
-      if (command !== "bun") {
+      if (command !== "bun" && command !== "node") {
         expect(cwd).toBe(directory);
         expect(stdio).toBe("inherit");
       }
@@ -158,6 +157,7 @@ test("interrupting the development server opens the project shell instead of clo
   });
   expect(status).toBe(0);
   expect(commands[0]).toBe("bun install");
-  expect(commands[1]).toBe("bun run dev");
-  expect(commands).toHaveLength(3);
+  expect(commands[1]).toBe(TYPESCRIPT_CHECK);
+  expect(commands[2]).toBe("bun run dev");
+  expect(commands).toHaveLength(4);
 });

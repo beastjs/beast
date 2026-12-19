@@ -44,7 +44,7 @@
     },
     "packages/create-beast": {
       "name": "create-beast",
-      "version": "0.33.0",
+      "version": "0.33.1",
       "bin": {
         "create-beast": "dist/index.js",
       },

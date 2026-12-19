@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { spawn } from "node:child_process";
 import { realpathSync } from "node:fs";
-import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { basename, dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { askForNextStep, askForSetup, banner, finish, isInteractive, nextCommands, progress, reportError, SetupCancelled } from "./ui.js";
@@ -152,7 +153,7 @@ export async function createProject(
     if (installation.code !== 0) {
       throw new Error(commandFailure(target, ["bun install", ...initializers.map(displayCommand)], installation));
     }
-    installed = true;
+    await verifyTypeScript(target, hooks, stdio, initializers);
     for (const [index, initializer] of initializers.entries()) {
       hooks.onProgress?.(initializer[2] === "init" ? "Initializing Beast UI" : "Building the Beast icon pipeline");
       const initialization = await run("bun", initializer, target, stdio);
@@ -160,12 +161,50 @@ export async function createProject(
         throw new Error(commandFailure(target, initializers.slice(index).map(displayCommand), initialization));
       }
     }
+    if (initializers.length > 0) await verifyTypeScript(target, hooks, stdio, []);
+    installed = true;
   }
 
   return {
     directory: target, packageName, installed, gitInitialized, bundler, ui, addons,
     pendingCommands: installed ? [] : initializers.map(displayCommand),
   };
+}
+
+// A successful package install can still have copied a truncated cached
+// TypeScript file. Loading it with Node catches that before a starter runs.
+async function verifyTypeScript(
+  target: string,
+  hooks: CreateProjectHooks,
+  stdio: "pipe" | "inherit",
+  pendingInitializers: readonly string[][],
+): Promise<void> {
+  const run = hooks.runCommand ?? runCommand;
+  const checkArgs = ["-e", "require('./node_modules/typescript')"];
+  const checked = await run("node", checkArgs, target, "pipe");
+  if (checked.code === 0) return;
+
+  let failure = checked;
+  if (checked.code !== null) {
+    hooks.onProgress?.("Repairing dependencies with a fresh cache");
+    const cache = await mkdtemp(resolve(tmpdir(), "beast-install-"));
+    let repair: CommandResult;
+    try {
+      repair = await run("bun", [
+        "install", "--force", "--frozen-lockfile", "--backend=copyfile", "--cache-dir", cache,
+      ], target, stdio, { BUN_INSTALL_CACHE_DIR: cache });
+    } finally {
+      await rm(cache, { recursive: true, force: true });
+    }
+    failure = repair.code === 0 ? await run("node", checkArgs, target, "pipe") : repair;
+    if (failure.code === 0) return;
+  }
+
+  const output = [...new Set([checked.output, failure.output].filter(Boolean))].join("\n");
+  throw new Error(commandFailure(target, [
+    "bun install --force --frozen-lockfile --backend=copyfile --cache-dir .beast/install-repair-cache",
+    ...pendingInitializers.map(displayCommand),
+  ], { ...failure, output }));
 }
 
 function initializationCommands(addons: readonly Addon[]): string[][] {
@@ -530,10 +569,15 @@ function runCommand(
   args: readonly string[],
   cwd: string,
   stdio: "ignore" | "inherit" | "pipe",
+  env?: NodeJS.ProcessEnv,
 ): Promise<CommandResult> {
   return new Promise((done) => {
     let output = "";
-    const child = spawn(command, args, { cwd, stdio: stdio === "pipe" ? ["ignore", "pipe", "pipe"] : stdio });
+    const child = spawn(command, args, {
+      cwd,
+      stdio: stdio === "pipe" ? ["ignore", "pipe", "pipe"] : stdio,
+      env: { ...process.env, ...env },
+    });
     const collect = (chunk: Buffer): void => { output = (output + chunk.toString()).slice(-65_536); };
     child.stdout?.on("data", collect);
     child.stderr?.on("data", collect);

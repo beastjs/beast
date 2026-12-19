@@ -5,6 +5,13 @@ recorded here. See the repository's [changelog policy](../../docs/changelogs.md)
 
 ## [Unreleased]
 
+## [0.33.1] - 2026-12-20
+
+### Fixed
+
+- Verify TypeScript loads after dependency installation and add-on setup.
+  Retry with a fresh Bun cache if the installed package cannot load.
+
 ## [0.33.0] - 2026-12-11
 
 ### Changed

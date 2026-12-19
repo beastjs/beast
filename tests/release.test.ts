@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 // @ts-expect-error Release automation runs directly in Node without a compilation step.
-import { changelogEntry, createGitHubRelease, packedArtifact, releaseVersion, validateArtifacts } from '../scripts/release.mjs';
+import { changelogEntry, createGitHubRelease, packedArtifact, releaseTarget, releaseVersion, validateArtifacts } from '../scripts/release.mjs';
 // @ts-expect-error Release automation runs directly in Node without a compilation step.
 import { checkReadiness } from '../scripts/wait-for-checks.mjs';
 
@@ -13,6 +13,16 @@ describe('release safeguards', () => {
     expect(releaseVersion([{ version: '0.7.1' }, { version: '0.7.1' }, { version: '0.7.1' }])).toBe('0.7.1');
     expect(() => releaseVersion([{ version: '0.7.1' }, { version: '0.7.2' }])).toThrow();
     expect(() => releaseVersion([{ version: '0.8.0-beta.1' }])).toThrow();
+  });
+
+  test('allows an independent builder patch alongside the aligned compiler and skill', () => {
+    const target = (compiler: string, builder: string, skill = compiler) =>
+      releaseTarget([{ version: compiler }, { version: builder }, { version: skill }]);
+    expect(target('0.33.0', '0.33.0')).toEqual({ version: '0.33.0' });
+    expect(target('0.33.0', '0.33.1')).toEqual({ version: '0.33.1', compilerVersion: '0.33.0' });
+    expect(() => target('0.33.1', '0.33.0')).toThrow();
+    expect(() => target('0.33.0', '0.34.0')).toThrow();
+    expect(() => target('0.33.0', '0.33.1', '0.33.1')).toThrow();
   });
 
   test('waits for CodeQL and every other pending check or status', () => {
@@ -82,6 +92,33 @@ describe('release safeguards', () => {
     });
     expect(calls[1]).toEqual({ command: 'gh', args: ['release', 'upload', '0.12.1',
       '.release/beast-tsrx-0.12.1.tgz', '.release/create-beast-0.12.1.tgz'] });
+  });
+
+  test('releases only the builder archive under its own tag and preserves the coordinated release', () => {
+    const artifacts = {
+      version: '0.33.1', compilerVersion: '0.33.0',
+      packages: [{ name: 'create-beast', file: 'create-beast-0.33.1.tgz' }],
+    };
+    expect(() => validateArtifacts(artifacts, '0.33.1', '0.33.0')).not.toThrow();
+    expect(() => validateArtifacts(artifacts, '0.33.1')).toThrow();
+    expect(() => validateArtifacts({ ...artifacts, skills: 'beast-skills-0.33.1.tgz' }, '0.33.1', '0.33.0')).toThrow();
+    expect(() => validateArtifacts({ ...artifacts, compilerVersion: '0.33.1' }, '0.33.1', '0.33.1')).toThrow();
+
+    const calls: Array<{ command: string; args: string[] }> = [];
+    const tags = [{ tag_name: '0.33.0', assets: [{ name: 'create-beast-0.33.0.tgz' }] }];
+    const execute = (command: string, args: string[]) => {
+      calls.push({ command, args });
+      return JSON.stringify([tags]);
+    };
+    createGitHubRelease(artifacts, 'abc123', execute);
+    expect(calls[1]).toEqual({
+      command: 'gh', args: ['release', 'create', 'create-beast@0.33.1', '.release/create-beast-0.33.1.tgz',
+        '--target', 'abc123', '--title', 'create-beast 0.33.1', '--notes-file', '.release/notes.md', '--latest=false'],
+    });
+    tags.push({ tag_name: 'create-beast@0.33.1', assets: [{ name: 'create-beast-0.33.1.tgz' }] });
+    calls.length = 0;
+    createGitHubRelease(artifacts, 'abc123', execute);
+    expect(calls).toHaveLength(1);
   });
 
   test('release notes include only the requested dated changelog entry', () => {

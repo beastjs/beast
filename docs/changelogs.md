@@ -1,7 +1,8 @@
 # Changelog policy
 
-`beast-tsrx`, `create-beast`, and the skills mirror the supported Octane release
-number (currently `0.33.0`). The language server retains its own version. Record a user-visible change
+`beast-tsrx` and the skills mirror the supported Octane release number
+(currently `0.33.0`). The builder can advance its patch version independently
+for scaffold fixes. The language server retains its own version. Record a user-visible change
 in every affected component's changelog:
 
 | Deliverable | Changelog |
@@ -40,6 +41,10 @@ in every affected component's changelog:
 Do not move an entry out of `Unreleased` or describe a version as released until
 the matching artifact is ready to publish.
 
+For a builder-only patch, bump `create-beast` and its changelog, preserving
+the compiler version pinned in the starter. The release workflow uses the
+`create-beast@<version>` tag and attaches the builder's npm tarball.
+
 ## Automated releases
 
 `.github/workflows/release.yml` runs on pull requests, pushes to `main`, and
@@ -53,8 +58,8 @@ to 20 minutes; failed, cancelled, or skipped checks block release creation. Keep
 expected CodeQL check name in `scripts/wait-for-checks.mjs` synchronized with
 the repository's CodeQL configuration.
 
-Versions remain aligned with Octane; the workflow does not bump them or
-publish to npm. Existing release assets are skipped, so rerunning a failed
+Compiler versions track Octane. The workflow leaves version bumps and npm
+publishing to the maintainer. Existing release assets are skipped, so rerunning a failed
 workflow completes a partial GitHub release without replacing its archives.
 A run for an older `main` commit yields to the newer commit's workflow.
 The language server is checked and packed but is not automatically published.
@@ -80,6 +85,12 @@ npm publish ./beast-tsrx-0.33.0.tgz --access public
 npm publish ./create-beast-0.33.0.tgz --access public
 # When releasing the separately versioned language server:
 npm publish ./beast-language-server-0.2.9.tgz --access public
+```
+
+For a builder-only patch release, publish its single builder archive.
+
+```bash
+npm publish ./create-beast-0.33.1.tgz --access public
 ```
 
 Use an npm account with publishing access. The release workflow uses only the

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { compile } from "octane/compiler";
@@ -8,6 +8,7 @@ import { createProject } from "../src/index.js";
 
 const temporaryDirectories: string[] = [];
 const SOURCE_ALIAS = '"@": fileURLToPath(new URL("./src", import.meta.url))';
+const TYPESCRIPT_CHECK = "node -e require('./node_modules/typescript')";
 
 async function readTsconfig(directory: string): Promise<{
   types?: string[];
@@ -322,8 +323,8 @@ describe("create-beast", () => {
       },
     });
     expect(commands).toEqual([
-      "bun install", "bun run beast-ui init --package-manager bun",
-      "bun run beast-ui icons init --framework beast",
+      "bun install", TYPESCRIPT_CHECK, "bun run beast-ui init --package-manager bun",
+      "bun run beast-ui icons init --framework beast", TYPESCRIPT_CHECK,
     ]);
     expect(result.installed).toBe(true);
     expect(result.pendingCommands).toEqual([]);
@@ -338,7 +339,9 @@ describe("create-beast", () => {
         return { code: 0, output: "" };
       },
     });
-    expect(commands).toEqual(["bun install", "bun run beast-ui icons init --framework beast"]);
+    expect(commands).toEqual([
+      "bun install", TYPESCRIPT_CHECK, "bun run beast-ui icons init --framework beast", TYPESCRIPT_CHECK,
+    ]);
     expect(await readFile(resolve(result.directory, "src/style.css"), "utf8")).not.toContain('@import "tailwindcss"');
     expect(result.addons).toEqual(["icons"]);
   });
@@ -360,6 +363,58 @@ describe("create-beast", () => {
     expect(String(error)).toContain("bun run beast-ui init --package-manager bun");
     expect(String(error)).toContain("bun run beast-ui icons init --framework beast");
     expect(await Bun.file(resolve(cwd, "install-failure/package.json")).exists()).toBe(true);
+  });
+
+  test("repairs a truncated TypeScript file even when Bun installation reports success", async () => {
+    const cwd = await temporaryDirectory();
+    const commands: string[] = [];
+    let cacheDirectory: string | undefined;
+    const result = await createProject({ cwd, directory: "repaired", git: false, icons: true }, {
+      quiet: true,
+      runCommand: async (command, args, directory, _stdio, env) => {
+        commands.push([command, ...args].join(" "));
+        const typescript = resolve(directory, "node_modules/typescript");
+        if (command === "node") {
+          const checked = Bun.spawnSync(["node", ...args], { cwd: directory, stderr: "pipe", stdout: "pipe" });
+          return { code: checked.exitCode, output: checked.stderr.toString() };
+        }
+        if (args[0] === "install") {
+          await Bun.write(resolve(typescript, "package.json"), '{"main":"lib/typescript.js"}');
+          if (args.includes("--force")) {
+            cacheDirectory = args[args.indexOf("--cache-dir") + 1]!;
+            expect(await readdir(cacheDirectory)).toEqual([]);
+            expect(env?.BUN_INSTALL_CACHE_DIR).toBe(cacheDirectory);
+            expect(args).toContain("--frozen-lockfile");
+            await Bun.write(resolve(typescript, "lib/typescript.js"), "module.exports = {};");
+          } else {
+            await Bun.write(resolve(typescript, "lib/typescript.js"), ") {");
+          }
+        }
+        return { code: 0, output: "" };
+      },
+    });
+    expect(result.installed).toBe(true);
+    expect(cacheDirectory).toBeDefined();
+    expect(commands).toEqual([
+      "bun install", TYPESCRIPT_CHECK,
+      `bun install --force --frozen-lockfile --backend=copyfile --cache-dir ${cacheDirectory}`,
+      TYPESCRIPT_CHECK, "bun run beast-ui icons init --framework beast", TYPESCRIPT_CHECK,
+    ]);
+    await expect(stat(cacheDirectory!)).rejects.toMatchObject({ code: "ENOENT" });
+  });
+
+  test("stops before add-on initialization if TypeScript still fails after repair", async () => {
+    const cwd = await temporaryDirectory();
+    const commands: string[] = [];
+    await expect(createProject({ cwd, directory: "broken", git: false, icons: true }, {
+      runCommand: async (command, args) => {
+        commands.push([command, ...args].join(" "));
+        return command === "node" ? { code: 1, output: "SyntaxError: Unexpected token ')'" } : { code: 0, output: "" };
+      },
+    })).rejects.toThrow("SyntaxError: Unexpected token ')'");
+    expect(commands.filter((command) => command.startsWith("bun install"))).toHaveLength(2);
+    expect(commands.filter((command) => command === TYPESCRIPT_CHECK)).toHaveLength(2);
+    expect(commands.some((command) => command.includes("icons init"))).toBe(false);
   });
 
   test("failed icon initialization only suggests the unfinished command", async () => {
